@@ -43,19 +43,19 @@
 /* End PBXGroup section */
 
 /* Begin PBXLegacyTarget section */
-		054957C52986E8DC00EFD4CE /* Angel Aura Amethyst */ = {
+		054957C52986E8DC00EFD4CE /* Portal Launcher */ = {
 			isa = PBXLegacyTarget;
 			buildArgumentsString = "-j$(sysctl -n hw.ncpu) dsym package";
-			buildConfigurationList = 054957C82986E8DC00EFD4CE /* Build configuration list for PBXLegacyTarget "Angel Aura Amethyst" */;
+			buildConfigurationList = 054957C82986E8DC00EFD4CE /* Build configuration list for PBXLegacyTarget "Portal Launcher" */;
 			buildPhases = (
 			);
 			buildToolPath = /usr/local/bin/gmake;
 			buildWorkingDirectory = "";
 			dependencies = (
 			);
-			name = "Angel Aura Amethyst";
+			name = "Portal Launcher";
 			passBuildSettingsInEnvironment = 1;
-			productName = PojavLauncher;
+			productName = Portal;
 		};
 /* End PBXLegacyTarget section */
 
@@ -71,7 +71,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 054957C42986E8DC00EFD4CE /* Build configuration list for PBXProject "Amethyst" */;
+			buildConfigurationList = 054957C42986E8DC00EFD4CE /* Build configuration list for PBXProject "Portal" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -83,7 +83,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				054957C52986E8DC00EFD4CE /* Angel Aura Amethyst */,
+				054957C52986E8DC00EFD4CE /* Portal Launcher */,
 			);
 		};
 /* End PBXProject section */
@@ -92,12 +92,11 @@
 		054957C62986E8DC00EFD4CE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				PRODUCT_NAME = Portal;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.portal.launcher";
 				PATH = "${PATH}:/opt/procursus/bin:/opt/procursus/sbin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin";
 				PLATFORM = 2;
-				PROVISIONING = "/Users/evaluna/Library/MobileDevice/Provisioning Profiles/WildcardProvisioning.mobileprovision";
 				RELEASE = 0;
-				SIGNING_TEAMID = TF9842L8S8;
-				TEAMID = 95J8WZ4TN8;
 				VERBOSE = 1;
 			};
 			name = Debug;
@@ -105,12 +104,11 @@
 		054957C72986E8DC00EFD4CE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				PRODUCT_NAME = Portal;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.portal.launcher";
 				PATH = "${PATH}:/opt/procursus/bin:/opt/procursus/sbin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin";
 				PLATFORM = 2;
-				PROVISIONING = "/Users/evaluna/Library/MobileDevice/Provisioning Profiles/WildcardProvisioning.mobileprovision";
 				RELEASE = 1;
-				SIGNING_TEAMID = TF9842L8S8;
-				TEAMID = 95J8WZ4TN8;
 				VERBOSE = 0;
 			};
 			name = Release;
@@ -118,27 +116,23 @@
 		054957C92986E8DC00EFD4CE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PROVISIONING = "/Users/evaluna/Library/MobileDevice/Provisioning Profiles/WildcardProvisioning.mobileprovision";
-				SIGNING_TEAMID = TF9842L8S8;
-				TEAMID = 95J8WZ4TN8;
-				_COMMENT = "You can change PLATFORM to vtool for non-iOS. PROVISIONING, SIGNING_TEAMID, and TEAMID are used for codesign, they won't work on your machine without edits. PATH, VERBOSE, and RELEASE do not need to be changed.";
+				PRODUCT_NAME = Portal;
+				_COMMENT = "Portal Launcher Debug Config";
 			};
 			name = Debug;
 		};
 		054957CA2986E8DC00EFD4CE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PROVISIONING = "/Users/evaluna/Library/MobileDevice/Provisioning Profiles/WildcardProvisioning.mobileprovision";
-				SIGNING_TEAMID = TF9842L8S8;
-				TEAMID = 95J8WZ4TN8;
-				_COMMENT = "You can change PLATFORM to vtool for non-iOS. PROVISIONING, SIGNING_TEAMID, and TEAMID are used for codesign, they won't work on your machine without edits. PATH, VERBOSE, and RELEASE do not need to be changed.";
+				PRODUCT_NAME = Portal;
+				_COMMENT = "Portal Launcher Release Config";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		054957C42986E8DC00EFD4CE /* Build configuration list for PBXProject "Amethyst" */ = {
+		054957C42986E8DC00EFD4CE /* Build configuration list for PBXProject "Portal" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				054957C62986E8DC00EFD4CE /* Debug */,
@@ -147,7 +141,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		054957C82986E8DC00EFD4CE /* Build configuration list for PBXLegacyTarget "Angel Aura Amethyst" */ = {
+		054957C82986E8DC00EFD4CE /* Build configuration list for PBXLegacyTarget "Portal Launcher" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				054957C92986E8DC00EFD4CE /* Debug */,
