@@ -1,8 +1,8 @@
 # Portal Launcher for iOS - README.md
 
 ## Portal Launcher (iOS)
-[![Development build](https://github.com/PortalLauncher/Portal-iOS/actions/workflows/development.yml/badge.svg?branch=main)](https://github.com/PortalLauncher/Portal-iOS/actions)
-[![Discord](https://img.shields.io/discord/724163890803638273.svg?label=&logo=discord&logoColor=ffffff&color=2ECC71&labelColor=27AE60)](https://discord.gg/portal-launcher)
+[![Development build](https://img.shields.io/badge/Development-No%20build%20yet-red)]()
+[![Discord](https://img.shields.io/badge/Discord-No%20discord%20released-red)]()
 
 ---
 
