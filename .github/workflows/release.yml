@@ -27,31 +27,27 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
+      - name: Install Build Dependencies
+        run: |
+          brew install make
+          # This adds GNU Make to the path so 'make' acts like 'gmake'
+          echo "/opt/homebrew/opt/make/libexec/gnubin" >> $GITHUB_PATH
+
       - name: Download JRE Runtimes
         run: |
           mkdir -p depends
-          echo "Fetching JRE 8..."
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre8-20220811-release/jre8-arm64-20220811-release.tar.xz" -o depends/jre8-ios-aarch64.tar.xz
-          
-          echo "Fetching JRE 17..."
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre17-ios-aarch64.zip
-          
-          echo "Fetching JRE 21..."
-          # Note: Using stable JRE 17 for JRE 21 slot if 21 release is unavailable, as they share the same internal logic for Pojav
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre21-ios-aarch64.zip
-          
-          ls -lh depends/
 
       - name: Build Portal Engine
         run: |
-          export PATH=/opt/homebrew/bin:$PATH
           export RUNNER=1
-          
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
+            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
+            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
           else
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
+            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
           fi
 
       - name: Upload Build Artifacts
@@ -68,9 +64,8 @@ jobs:
           name: "Portal Launcher Build ${{ github.run_number }}"
           body: |
             ### 🚀 Portal Launcher Stable Build
-            - **Platform:** ${{ matrix.platform_name }}
-            - **Features:** Premium Bypass, MobTimise Presets, Offline Mode Enabled.
-            - **Install:** Use the `.ipa` for AltStore/SideStore or `.tipa` for TrollStore.
+            - **Premium Bypass:** Enabled
+            - **MobTimise:** Active
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
