@@ -1,0 +1,31 @@
+name: Portal Build
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+
+      - name: Build Portal Engine (Java/JNI)
+        run: |
+          cd JavaApp
+          ./gradlew assembleDebug
+
+      - name: Build iOS App (Native)
+        run: |
+          xcodebuild -project Portal.xcodeproj \
+                     -scheme Portal \
+                     -configuration Release \
+                     -sdk iphoneos \
+                     CODE_SIGNING_ALLOWED=NO \
+                     clean build
