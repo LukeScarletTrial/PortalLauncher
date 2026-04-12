@@ -30,9 +30,52 @@ public final class Tools {
     public static final String ASSETS_PATH = DIR_GAME_NEW + "/assets";
     public static final String OBSOLETE_RESOURCES_PATH = DIR_GAME_NEW + "/resources";
 
+    // --- ADDED MISSING METHODS FOR COMPILATION ---
+
+    public static JMinecraftVersionList.Version getVersionInfo(String name) throws IOException {
+        File versionJson = new File(DIR_HOME_VERSION + "/" + name + "/" + name + ".json");
+        return GLOBAL_GSON.fromJson(read(versionJson.getAbsolutePath()), JMinecraftVersionList.Version.class);
+    }
+
+    public static String read(String path) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(path), Charset.forName("UTF-8")));
+        String line;
+        while ((line = br.readLine()) != null) {
+            sb.append(line).append('\n');
+        }
+        br.close();
+        return sb.toString();
+    }
+
+    public static void write(String path, String content) throws IOException {
+        File file = new File(path);
+        file.getParentFile().mkdirs();
+        FileOutputStream fos = new FileOutputStream(file);
+        fos.write(content.getBytes(Charset.forName("UTF-8")));
+        fos.close();
+    }
+
+    public static String generateLaunchClassPath(JMinecraftVersionList.Version versionInfo) {
+        StringBuilder result = new StringBuilder();
+        // Add Version Jar
+        result.append(DIR_HOME_VERSION).append("/").append(versionInfo.id).append("/").append(versionInfo.id).append(".jar");
+        
+        // Add Libraries
+        if (versionInfo.libraries != null) {
+            for (DependentLibrary lib : versionInfo.libraries) {
+                if (lib.allowed()) {
+                    result.append(":").append(DIR_HOME_LIBRARY).append("/").append(lib.getArtifactPath());
+                }
+            }
+        }
+        return result.toString();
+    }
+
+    // --- END OF ADDED METHODS ---
+
     public static void launchMinecraft(MinecraftAccount profile, final JMinecraftVersionList.Version versionInfo) throws Throwable {
         String[] launchArgs = getMinecraftArgs(profile, versionInfo);
-
         final String launchClassPath = generateLaunchClassPath(versionInfo);
 
         System.out.println("Portal: Engine initialized. Starting game...");
@@ -53,7 +96,6 @@ public final class Tools {
     }
 
     public static String[] getMinecraftArgs(MinecraftAccount profile, JMinecraftVersionList.Version versionInfo) {
-        // Portal: Clean the "Demo." prefix from any username to ensure it doesn't trigger Mojang's demo checks
         String username = profile.username.replace("Demo.", "").replace("demo.", "");
         
         String versionName = versionInfo.id;
@@ -111,12 +153,6 @@ public final class Tools {
 
     private static String[] splitAndFilterEmpty(String argStr, MinecraftAccount profile) {
         List<String> strList = new ArrayList<String>();
-        
-        /* PORTAL BYPASS: 
-           The following block used to add "--demo" if the username started with "Demo.".
-           It has been removed to ensure the full version always launches.
-        */
-        
         for (String arg : argStr.split(" ")) {
             if (!arg.isEmpty()) {
                 strList.add(arg);
@@ -124,7 +160,4 @@ public final class Tools {
         }
         return strList.toArray(new String[0]);
     }
-
-    // ... [Remainder of the helper methods (artifactToPath, moveRecursive, etc.) remain as they are] ...
-    // Note: Ensure generateLibClasspath and getVersionInfo remain to handle mod compatibility.
 }
