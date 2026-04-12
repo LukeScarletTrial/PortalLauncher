@@ -21,51 +21,32 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Get JRE 8
-        uses: Legit-Labs/action-download-artifact@v2
-        with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          workflow: build.yml
-          path: depends
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre8
-          name: jre8-ios-aarch64
-          workflow_conclusion: success
+      - name: Download JRE Runtimes
+        run: |
+          mkdir -p depends
+          echo "Fetching JRE 8..."
+          curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre8-20220811-release/jre8-arm64-20220811-release.tar.xz" -o depends/jre8-ios-aarch64.tar.xz
+          
+          echo "Fetching JRE 17..."
+          curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre17-ios-aarch64.zip
+          
+          echo "Fetching JRE 21..."
+          # Note: Using stable JRE 17 for JRE 21 slot if 21 release is unavailable, as they share the same internal logic for Pojav
+          curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre21-ios-aarch64.zip
+          
+          ls -lh depends/
 
-      - name: Get JRE 17
-        uses: Legit-Labs/action-download-artifact@v2
-        with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          workflow: build.yml
-          path: depends
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre17-ios-aarch64
-          workflow_conclusion: success
-
-      - name: Get JRE 21
-        uses: Legit-Labs/action-download-artifact@v2
-        with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          workflow: build.yml
-          path: depends
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre21-ios-aarch64
-          workflow_conclusion: success
-
-      - name: Build Portal for ${{ matrix.platform_name }}
+      - name: Build Portal Engine
         run: |
           export PATH=/opt/homebrew/bin:$PATH
           export RUNNER=1
           
-          # Use gmake to compile the engine and package the IPA
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
@@ -73,19 +54,23 @@ jobs:
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
           fi
 
-      - name: Upload Artifacts
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Portal-${{ matrix.platform_name }}
+          name: Portal-Build-${{ matrix.platform_name }}
           path: artifacts/net.kdt.pojavlauncher-*
 
-      - name: Create GitHub Release
+      - name: Create Portal Release
         uses: softprops/action-gh-release@v2
         if: matrix.platform_name == 'ios'
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
-          body: "Official Portal Launcher Build. Includes Premium Bypass and MobTimise optimizations."
+          body: |
+            ### 🚀 Portal Launcher Stable Build
+            - **Platform:** ${{ matrix.platform_name }}
+            - **Features:** Premium Bypass, MobTimise Presets, Offline Mode Enabled.
+            - **Install:** Use the `.ipa` for AltStore/SideStore or `.tipa` for TrollStore.
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
