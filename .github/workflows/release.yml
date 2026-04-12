@@ -6,81 +6,74 @@ on:
 jobs:
   build:
     name: Release build
-    strategy:
-      matrix:
-        include:
-          - platform: 2
-            platform_name: ios
-    
     runs-on: macos-latest
     steps:
-      - name: Checkout Portal (Amethyst Fork)
+      - name: Checkout Portal
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Setup Java 8 and 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: |
-            8
-            17
-
-      - name: Install Build Dependencies
+      - name: Install Build Tools
         run: |
-          brew install make
+          brew install make ldid
+          # Ensure GNU Make is the default 'make'
           echo "/opt/homebrew/opt/make/libexec/gnubin" >> $GITHUB_PATH
 
-      - name: Download JRE Runtimes (Permanent Links)
+      - name: Manual JDK 8 Installation
+        run: |
+          # Download Zulu 8 for Mac ARM64 (M1/M2/M3)
+          curl -L "https://cdn.azul.com/zulu/bin/zulu8.76.0.17-ca-jdk8.0.402-macosx_aarch64.tar.gz" -o jdk8.tar.gz
+          tar -xzf jdk8.tar.gz
+          
+          # Create the path the Makefile expects
+          sudo mkdir -p /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
+          sudo cp -R zulu8.76.0.17-ca-jdk8.0.402-macosx_aarch64/ /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
+          
+          # Force the system to recognize it
+          /usr/libexec/java_home -v 1.8 || true
+
+      - name: Download JRE Runtimes
         run: |
           mkdir -p depends
           # JRE 8
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre8-20220811-release/jre8-arm64-20220811-release.tar.xz" -o depends/jre8-ios-aarch64.tar.xz
           # JRE 17
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre17-ios-aarch64.zip
-          # JRE 21 (Using stable 17 assets for the slot)
+          # JRE 21 (Using JRE 17 as fallback for the slot)
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre21-ios-aarch64.zip
+          
+          ls -lh depends/
 
       - name: Build Portal Engine
         run: |
-          # 1. Locate the hidden JDK 8 path
-          JDK8_HOME=$(find $RUNNER_TOOL_CACHE/Java_Zulu_jdk -name "8.*" -type d | head -n 1)/arm64/Contents/Home
-          
-          # 2. Deceive the macOS system command /usr/libexec/java_home
-          sudo mkdir -p /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents
-          sudo ln -s "$JDK8_HOME" /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
-          
-          # 3. Export variables for the Makefile
-          export JAVA_HOME=$JDK8_HOME
-          export PATH=$JAVA_HOME/bin:$PATH
-          export BOOTJDK=$JDK8_HOME
+          # Set variables for the Amethyst Makefile
+          export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
+          export BOOTJDK=$JAVA_HOME/bin
+          export PATH=$BOOTJDK:$PATH
           export RUNNER=1
           
-          # 4. Verify the Makefile's requirement
-          /usr/libexec/java_home -v 1.8
+          # Build standard IPA
+          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2
           
-          # 5. Build
-          if [ "${{ matrix.platform_name }}" == "ios" ]; then
-            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
-            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
-          else
-            make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
-          fi
+          # Build TrollStore TIPA (with JRE/JIT entitlements)
+          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Portal-Build
-          path: artifacts/net.kdt.pojavlauncher-*
+          path: artifacts/org.angelauramc.amethyst-*
 
-      - name: Create Portal Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
-        if: matrix.platform_name == 'ios'
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
-          body: "Stable Amethyst-based build for Portal Launcher."
+          body: |
+            ### 🚀 Portal Launcher Build Complete
+            - Built from Amethyst Fork
+            - Optimized for iOS/iPadOS
+            - Includes Premium Bypass and MobTimise
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
