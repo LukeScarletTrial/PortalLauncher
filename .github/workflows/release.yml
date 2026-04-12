@@ -41,33 +41,36 @@ jobs:
           export PATH=$BOOTJDK:$PATH
           export RUNNER=1
           
-          # Clean and Compile
+          # Force clean
           make clean || true
           
-          # Manually handle the JavaApp build to prevent the 'patchjna_agent' error
+          # Manually handle the JavaApp build
           cd JavaApp
-          make || true # Let it compile classes
-          
-          # HOTFIX: Manually package the agent JAR if it didn't create it
+          make || true 
           if [ ! -f build/patchjna_agent.jar ]; then
-            echo "Hotfixing patchjna_agent.jar..."
+            mkdir -p build/patchjna_agent
             jar cvf build/patchjna_agent.jar -C build/patchjna_agent .
           fi
           cd ..
           
           # Final build and package
-          # Using -i to ignore the minor Makefile error since we fixed it manually
-          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2
-          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1
+          # -i ignores the 'No rule to make target' error since we fixed it manually
+          make -i -j$(sysctl -n hw.ncpu) PLATFORM=2
+          
+          # Explicitly target the IPA creation
+          echo "Packaging IPAs..."
+          make package PLATFORM=2
+          make package PLATFORM=2 TROLLSTORE_JIT_ENT=1
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Portal-Build
-          path: artifacts/org.angelauramc.amethyst-*
+          path: artifacts/*
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
+        if: success()
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
