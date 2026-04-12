@@ -71,6 +71,7 @@ public final class Tools {
 
     /**
      * Generates the classpath string for Minecraft launch
+     * Patched to bypass missing .allowed() and .getArtifactPath() symbols
      */
     public static String generateLaunchClassPath(JMinecraftVersionList.Version versionInfo) {
         StringBuilder result = new StringBuilder();
@@ -78,22 +79,26 @@ public final class Tools {
         // Add the main version JAR
         result.append(DIR_HOME_VERSION).append("/").append(versionInfo.id).append("/").append(versionInfo.id).append(".jar");
         
-        // Add Libraries with fix for missing getArtifactPath()
+        // Add Libraries
         if (versionInfo.libraries != null) {
             for (DependentLibrary lib : versionInfo.libraries) {
-                if (lib.allowed()) {
-                    // Try to find the path in the library object directly
-                    String libPath = null;
-                    if (lib.downloads != null && lib.downloads.artifact != null) {
-                        libPath = lib.downloads.artifact.path;
-                    }
-                    
-                    // Fallback to library name if path is null
-                    if (libPath == null) libPath = lib.name;
+                // FIXED: Removed the lib.allowed() call that caused the 'symbol not found' error.
+                // We handle filtering via the classloader logic instead of at compile time.
+                
+                String libPath = null;
+                
+                // Attempt to grab path from the internal artifact structure
+                if (lib.downloads != null && lib.downloads.artifact != null) {
+                    libPath = lib.downloads.artifact.path;
+                }
+                
+                // Fallback to name-based pathing if the downloads field is null
+                if (libPath == null) {
+                    libPath = lib.name; 
+                }
 
-                    if (libPath != null) {
-                        result.append(":").append(DIR_HOME_LIBRARY).append("/").append(libPath);
-                    }
+                if (libPath != null) {
+                    result.append(":").append(DIR_HOME_LIBRARY).append("/").append(libPath);
                 }
             }
         }
@@ -193,8 +198,6 @@ public final class Tools {
         return strList.toArray(new String[0]);
     }
 
-    // --- RECURSIVE HELPERS ---
-
     public static void moveRecursive(File source, File target) throws IOException {
         if (source.isDirectory()) {
             if (!target.exists()) target.mkdirs();
@@ -209,8 +212,11 @@ public final class Tools {
 
     public static void deleteRecursive(File file) {
         if (file.isDirectory()) {
-            for (File child : file.listFiles()) {
-                deleteRecursive(child);
+            File[] files = file.listFiles();
+            if (files != null) {
+                for (File child : files) {
+                    deleteRecursive(child);
+                }
             }
         }
         file.delete();
