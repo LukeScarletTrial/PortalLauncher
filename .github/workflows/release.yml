@@ -17,51 +17,43 @@ jobs:
       - name: Install Build Tools
         run: |
           brew install make ldid
-          # Force the use of GNU Make
           echo "/opt/homebrew/opt/make/libexec/gnubin" >> $GITHUB_PATH
 
       - name: Manual JDK 8 Installation
         run: |
-          # Download Zulu 8 for Mac ARM64
           curl -L "https://cdn.azul.com/zulu/bin/zulu8.76.0.17-ca-jdk8.0.402-macosx_aarch64.tar.gz" -o jdk8.tar.gz
           tar -xzf jdk8.tar.gz
-          
-          # Setup the directory structure expected by the Makefile
           sudo mkdir -p /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
           sudo cp -R zulu8.76.0.17-ca-jdk8.0.402-macosx_aarch64/ /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
-          
-          # Verify installation
           /usr/libexec/java_home -v 1.8 || true
 
       - name: Download JRE Runtimes
         run: |
           mkdir -p depends
-          # Use -L to follow redirects so we don't get 9-byte empty files
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre8-20220811-release/jre8-arm64-20220811-release.tar.xz" -o depends/jre8-ios-aarch64.tar.xz
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre17-ios-aarch64.zip
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre21-ios-aarch64.zip
-          
-          # Verify file sizes in the log
           ls -lh depends/
 
       - name: Build Portal Engine
         run: |
-          # Set variables for the Amethyst Makefile
           export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
           export BOOTJDK=$JAVA_HOME/bin
           export PATH=$BOOTJDK:$PATH
           export RUNNER=1
           
-          # Force clean the JavaApp to recognize the new Tools.java
-          cd JavaApp && make clean || true
+          # 1. Clean everything
+          make clean || true
+          
+          # 2. Build Java specifically first with full error output
+          echo "Starting Java Compilation..."
+          cd JavaApp
+          make BOOTJDK=$BOOTJDK VERBOSE=1 || (echo "JAVA BUILD FAILED" && exit 1)
           cd ..
           
-          # Main Build Process
-          # Build standard .ipa
-          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2
-          
-          # Build TrollStore .tipa
-          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1
+          # 3. Build the rest
+          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 RUNNER=1
+          make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1 RUNNER=1
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
@@ -74,11 +66,6 @@ jobs:
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
-          body: |
-            ### 🚀 Portal Engine Build Successfully
-            - Built from Patched Amethyst Source
-            - JavaApp 'Tools.java' Re-indexed
-            - Includes JRE 8/17/21
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
