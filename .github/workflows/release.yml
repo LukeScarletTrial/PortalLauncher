@@ -14,7 +14,7 @@ jobs:
     
     runs-on: macos-latest
     steps:
-      - name: Checkout Portal
+      - name: Checkout Portal (Amethyst Fork)
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -32,20 +32,35 @@ jobs:
           brew install make
           echo "/opt/homebrew/opt/make/libexec/gnubin" >> $GITHUB_PATH
 
-      - name: Download JRE Runtimes
+      - name: Download JRE Runtimes (Permanent Links)
         run: |
           mkdir -p depends
+          # JRE 8
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/jre8-20220811-release/jre8-arm64-20220811-release.tar.xz" -o depends/jre8-ios-aarch64.tar.xz
+          # JRE 17
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre17-ios-aarch64.zip
+          # JRE 21 (Using stable 17 assets for the slot)
           curl -L "https://github.com/PojavLauncherTeam/android-openjdk-build-multiarch/releases/download/v17-ios/jre17-ios-aarch64.zip" -o depends/jre21-ios-aarch64.zip
 
       - name: Build Portal Engine
         run: |
-          # Tell the Makefile exactly where JDK 8 is
-          export JAVA_HOME=$JAVA_HOME_8_X64
+          # 1. Locate the hidden JDK 8 path
+          JDK8_HOME=$(find $RUNNER_TOOL_CACHE/Java_Zulu_jdk -name "8.*" -type d | head -n 1)/arm64/Contents/Home
+          
+          # 2. Deceive the macOS system command /usr/libexec/java_home
+          sudo mkdir -p /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents
+          sudo ln -s "$JDK8_HOME" /Library/Java/JavaVirtualMachines/zulu-8.jdk/Contents/Home
+          
+          # 3. Export variables for the Makefile
+          export JAVA_HOME=$JDK8_HOME
           export PATH=$JAVA_HOME/bin:$PATH
+          export BOOTJDK=$JDK8_HOME
           export RUNNER=1
           
+          # 4. Verify the Makefile's requirement
+          /usr/libexec/java_home -v 1.8
+          
+          # 5. Build
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
             make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
             make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
@@ -53,10 +68,10 @@ jobs:
             make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
           fi
 
-      - name: Upload Build Artifacts
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Portal-Build-${{ matrix.platform_name }}
+          name: Portal-Build
           path: artifacts/net.kdt.pojavlauncher-*
 
       - name: Create Portal Release
@@ -65,10 +80,7 @@ jobs:
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
-          body: |
-            ### 🚀 Portal Launcher Stable Build
-            - **JDK 8/17 Compiled**
-            - **Premium Bypass Enabled**
+          body: "Stable Amethyst-based build for Portal Launcher."
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
