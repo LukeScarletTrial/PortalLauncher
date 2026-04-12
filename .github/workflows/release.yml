@@ -13,28 +13,22 @@ jobs:
             platform_name: ios
           - platform: 3
             platform_name: tvos
-          - platform: 7
-            platform_name: iossimulator
-          - platform: 8
-            platform_name: tvossimulator
     
     runs-on: macos-latest
     steps:
-      - name: Wipe Workspace
-        env:
-          password: ${{ secrets.ELLIE_MINI_SECRET }}
-        run: |
-          echo $password | sudo -S rm -rf ./* || true
-          echo $password | sudo -S rm -rf ./.??* || true
-          
       - name: Checkout Portal
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Sync Submodules
-        run: git submodule update --init --recursive
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
 
-      - name: Fetch JRE 8
-        uses: dawidd6/action-download-artifact@v3
+      - name: Get JRE 8
+        uses: Legit-Labs/action-download-artifact@v2
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: build.yml
@@ -42,9 +36,10 @@ jobs:
           repo: PojavLauncherTeam/android-openjdk-build-multiarch
           branch: buildjre8
           name: jre8-ios-aarch64
+          workflow_conclusion: success
 
-      - name: Fetch JRE 17
-        uses: dawidd6/action-download-artifact@v3
+      - name: Get JRE 17
+        uses: Legit-Labs/action-download-artifact@v2
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: build.yml
@@ -52,9 +47,10 @@ jobs:
           repo: PojavLauncherTeam/android-openjdk-build-multiarch
           branch: buildjre17-21
           name: jre17-ios-aarch64
+          workflow_conclusion: success
 
-      - name: Fetch JRE 21
-        uses: dawidd6/action-download-artifact@v3
+      - name: Get JRE 21
+        uses: Legit-Labs/action-download-artifact@v2
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: build.yml
@@ -62,17 +58,16 @@ jobs:
           repo: PojavLauncherTeam/android-openjdk-build-multiarch
           branch: buildjre17-21
           name: jre21-ios-aarch64
+          workflow_conclusion: success
 
       - name: Build Portal for ${{ matrix.platform_name }}
-        env:
-          password: ${{ secrets.ELLIE_MINI_SECRET }}
         run: |
-          export PATH=/opt/procursus/bin:/opt/homebrew/bin:$PATH
+          export PATH=/opt/homebrew/bin:$PATH
           export RUNNER=1
+          
+          # Use gmake to compile the engine and package the IPA
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
-          elif [ "${{ matrix.platform_name }}" == "tvos" ]; then
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
           else
             gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
@@ -90,7 +85,7 @@ jobs:
         with:
           tag_name: portal-v${{ github.run_number }}
           name: "Portal Launcher Build ${{ github.run_number }}"
-          body: "Official Portal Launcher Build. Contains MobTimise and Premium Bypass."
+          body: "Official Portal Launcher Build. Includes Premium Bypass and MobTimise optimizations."
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
