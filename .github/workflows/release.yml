@@ -11,8 +11,6 @@ jobs:
         include:
           - platform: 2
             platform_name: ios
-          - platform: 3
-            platform_name: tvos
     
     runs-on: macos-latest
     steps:
@@ -21,16 +19,17 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Java 17
+      - name: Setup Java 8 and 17
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: |
+            8
+            17
 
       - name: Install Build Dependencies
         run: |
           brew install make
-          # This adds GNU Make to the path so 'make' acts like 'gmake'
           echo "/opt/homebrew/opt/make/libexec/gnubin" >> $GITHUB_PATH
 
       - name: Download JRE Runtimes
@@ -42,7 +41,11 @@ jobs:
 
       - name: Build Portal Engine
         run: |
+          # Tell the Makefile exactly where JDK 8 is
+          export JAVA_HOME=$JAVA_HOME_8_X64
+          export PATH=$JAVA_HOME/bin:$PATH
           export RUNNER=1
+          
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
             make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
             make -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
@@ -64,8 +67,8 @@ jobs:
           name: "Portal Launcher Build ${{ github.run_number }}"
           body: |
             ### 🚀 Portal Launcher Stable Build
-            - **Premium Bypass:** Enabled
-            - **MobTimise:** Active
+            - **JDK 8/17 Compiled**
+            - **Premium Bypass Enabled**
           files: |
             artifacts/*.ipa
             artifacts/*.tipa
