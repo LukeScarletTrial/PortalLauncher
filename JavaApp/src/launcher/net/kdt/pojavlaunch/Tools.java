@@ -30,16 +30,15 @@ public final class Tools {
     public static final String ASSETS_PATH = DIR_GAME_NEW + "/assets";
     public static final String OBSOLETE_RESOURCES_PATH = DIR_GAME_NEW + "/resources";
 
-    // --- ADDED MISSING METHODS FOR COMPILATION ---
-
-    public static JMinecraftVersionList.Version getVersionInfo(String name) throws IOException {
-        File versionJson = new File(DIR_HOME_VERSION + "/" + name + "/" + name + ".json");
-        return GLOBAL_GSON.fromJson(read(versionJson.getAbsolutePath()), JMinecraftVersionList.Version.class);
-    }
-
+    /**
+     * Reads a file to a string (UTF-8)
+     */
     public static String read(String path) throws IOException {
         StringBuilder sb = new StringBuilder();
-        BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(path), Charset.forName("UTF-8")));
+        File file = new File(path);
+        if (!file.exists()) return "";
+        
+        BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(file), Charset.forName("UTF-8")));
         String line;
         while ((line = br.readLine()) != null) {
             sb.append(line).append('\n');
@@ -48,31 +47,58 @@ public final class Tools {
         return sb.toString();
     }
 
+    /**
+     * Writes a string to a file (UTF-8)
+     */
     public static void write(String path, String content) throws IOException {
         File file = new File(path);
-        file.getParentFile().mkdirs();
+        if (file.getParentFile() != null) file.getParentFile().mkdirs();
         FileOutputStream fos = new FileOutputStream(file);
         fos.write(content.getBytes(Charset.forName("UTF-8")));
         fos.close();
     }
 
+    /**
+     * Fetches version information from the local JSON
+     */
+    public static JMinecraftVersionList.Version getVersionInfo(String name) throws IOException {
+        File versionJson = new File(DIR_HOME_VERSION + "/" + name + "/" + name + ".json");
+        if (!versionJson.exists()) {
+            throw new FileNotFoundException("Version JSON not found: " + versionJson.getAbsolutePath());
+        }
+        return GLOBAL_GSON.fromJson(read(versionJson.getAbsolutePath()), JMinecraftVersionList.Version.class);
+    }
+
+    /**
+     * Generates the classpath string for Minecraft launch
+     */
     public static String generateLaunchClassPath(JMinecraftVersionList.Version versionInfo) {
         StringBuilder result = new StringBuilder();
-        // Add Version Jar
+        
+        // Add the main version JAR
         result.append(DIR_HOME_VERSION).append("/").append(versionInfo.id).append("/").append(versionInfo.id).append(".jar");
         
-        // Add Libraries
+        // Add Libraries with fix for missing getArtifactPath()
         if (versionInfo.libraries != null) {
             for (DependentLibrary lib : versionInfo.libraries) {
                 if (lib.allowed()) {
-                    result.append(":").append(DIR_HOME_LIBRARY).append("/").append(lib.getArtifactPath());
+                    // Try to find the path in the library object directly
+                    String libPath = null;
+                    if (lib.downloads != null && lib.downloads.artifact != null) {
+                        libPath = lib.downloads.artifact.path;
+                    }
+                    
+                    // Fallback to library name if path is null
+                    if (libPath == null) libPath = lib.name;
+
+                    if (libPath != null) {
+                        result.append(":").append(DIR_HOME_LIBRARY).append("/").append(libPath);
+                    }
                 }
             }
         }
         return result.toString();
     }
-
-    // --- END OF ADDED METHODS ---
 
     public static void launchMinecraft(MinecraftAccount profile, final JMinecraftVersionList.Version versionInfo) throws Throwable {
         String[] launchArgs = getMinecraftArgs(profile, versionInfo);
@@ -86,7 +112,10 @@ public final class Tools {
         }
         for (String s : launchClassPath.split(":")) {
             if (!s.isEmpty()) {
-                loader.addURL(new File(s).toURI().toURL());
+                File jarFile = new File(s);
+                if (jarFile.exists()) {
+                    loader.addURL(jarFile.toURI().toURL());
+                }
             }
         }
             
@@ -96,6 +125,7 @@ public final class Tools {
     }
 
     public static String[] getMinecraftArgs(MinecraftAccount profile, JMinecraftVersionList.Version versionInfo) {
+        // Portal: Clean the "Demo." prefix
         String username = profile.username.replace("Demo.", "").replace("demo.", "");
         
         String versionName = versionInfo.id;
@@ -124,7 +154,7 @@ public final class Tools {
         varArgMap.put("natives_directory", System.getProperty("java.library.path"));
 
         List<String> minecraftArgs = new ArrayList<String>();
-        if (versionInfo.arguments != null) {
+        if (versionInfo.arguments != null && versionInfo.arguments.game != null) {
             for (Object arg : versionInfo.arguments.game) {
                 if (arg instanceof String) {
                     minecraftArgs.add((String) arg);
@@ -153,11 +183,36 @@ public final class Tools {
 
     private static String[] splitAndFilterEmpty(String argStr, MinecraftAccount profile) {
         List<String> strList = new ArrayList<String>();
+        if (argStr == null) return new String[0];
+
         for (String arg : argStr.split(" ")) {
             if (!arg.isEmpty()) {
                 strList.add(arg);
             }
         }
         return strList.toArray(new String[0]);
+    }
+
+    // --- RECURSIVE HELPERS ---
+
+    public static void moveRecursive(File source, File target) throws IOException {
+        if (source.isDirectory()) {
+            if (!target.exists()) target.mkdirs();
+            for (String child : source.list()) {
+                moveRecursive(new File(source, child), new File(target, child));
+            }
+            source.delete();
+        } else {
+            source.renameTo(target);
+        }
+    }
+
+    public static void deleteRecursive(File file) {
+        if (file.isDirectory()) {
+            for (File child : file.listFiles()) {
+                deleteRecursive(child);
+            }
+        }
+        file.delete();
     }
 }
