@@ -1,3 +1,6 @@
+#include <mach/mach.h>
+#include <mach/task.h>
+#include <mach/exception.h>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
