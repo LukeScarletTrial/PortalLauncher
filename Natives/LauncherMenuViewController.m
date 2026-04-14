@@ -77,6 +77,22 @@
           imageName:@"MenuInstallJar" action:^{
         [contentNavigationController performSelector:@selector(enterModInstaller)];
     }]];
+    // Portal: Add the Mod Library / Portal Store
+    [self.options addObject:
+     (id)[LauncherMenuCustomItem
+          title:@"Portal Library" 
+          imageName:@"square.grid.2x2" action:^{
+        // We will define this action once we build the Library View Controller
+        NSLog(@"Portal Library Opened!");
+        
+        // Temporary: Show an alert so you can test if the button works
+        UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"Portal"
+                                       message:@"Mod Library coming soon!"
+                                       preferredStyle:UIAlertControllerStyleAlert];
+        UIAlertAction* ok = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil];
+        [alert addAction:ok];
+        [self presentViewController:alert animated:YES completion:nil];
+    }]];
     
     // TODO: Finish log-uploading service integration
     [self.options addObject:
